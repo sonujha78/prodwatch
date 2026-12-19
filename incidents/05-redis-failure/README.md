@@ -41,7 +41,25 @@ Start Redis, let the worker reconnect, then run `./scripts/requeue_pending.sh`.
 
 ## Post-incident review
 
-Real figures are in `last-run.txt`.
+### Observed results (real run)
+
+- Redis was stopped for 120 seconds while a script placed 111 orders and read each one back.
+- Every request succeeded: 111 x `POST /orders` returned 201 and 111 x `GET /orders/<id>`
+  returned 200. The reads fell back to PostgreSQL. Before the fix, `POST` would have returned an
+  error (found by code review, not measured).
+- The API logged 111 "could not enqueue job" lines, and 111 orders stayed `pending`.
+- Alerts that fired: `OrdersNotQueued`, `RedisDown` and `WorkerReconnecting`.
+- After Redis came back the pending count was still 111, so queued work is not recovered
+  automatically. `requeue_pending.sh` pushed 111 jobs back.
+- The single worker handles about 2 jobs per second (0.5 s of simulated work each), so the
+  backlog drained slowly: 43 pending 20 seconds after the re-queue. A second re-queue pushed 23
+  duplicates of jobs that were still waiting, which is harmless because the worker's update is
+  idempotent. Pending orders once the backlog was gone: 0.
+
+**Improvements identified:** run more than one worker so a backlog drains faster, and make the
+re-queue skip orders that are already in the queue.
+
+## Post-incident review
 
 - **Prevention:** write the order and its queue message atomically (outbox pattern), persist or
   replicate Redis, and alert on enqueue failures as well as on Redis being down.
