@@ -1,0 +1,27 @@
+== Incident 07: configuration drift ==
+
+[1/4] Baseline drift check
+    # docker_container.blackbox will be updated in-place
+  Plan: 0 to add, 1 to change, 0 to destroy.
+DRIFT DETECTED: infrastructure differs from the Terraform code
+Probe result in Prometheus (1 = healthy): 1
+
+[2/4] Manual change outside Terraform: someone removes the probe container
+prodwatch-blackbox
+
+[3/4] Drift check after the manual change
+    # docker_container.blackbox will be created
+  Plan: 1 to add, 0 to change, 0 to destroy.
+DRIFT DETECTED: infrastructure differs from the Terraform code
+
+[4/4] Reconcile with Terraform
+  # docker_container.blackbox will be created
+            # (3 unchanged attributes hidden)
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+Terraform finished after 2 seconds
+Probe healthy again in Prometheus after 2 seconds (value: 1)
+
+Final drift check:
+    # docker_container.blackbox will be updated in-place
+  Plan: 0 to add, 1 to change, 0 to destroy.
+DRIFT DETECTED: infrastructure differs from the Terraform code
