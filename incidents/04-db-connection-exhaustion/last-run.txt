@@ -1,0 +1,26 @@
+== Incident 04: PostgreSQL connection exhaustion ==
+Baseline: 7 of 100 connections in use
+
+[1/3] Starting a misbehaving client that holds 92 connections open
+Now: 99 of 100 connections in use
+
+[2/3] Sending user traffic for 420 seconds (alert needs 5 minutes above 80%)
+  t+60s: 100 of 100 connections in use
+  t+120s: 100 of 100 connections in use
+  t+180s: 100 of 100 connections in use
+  t+240s: 100 of 100 connections in use
+  t+300s: 100 of 100 connections in use
+  t+360s: 100 of 100 connections in use
+  t+420s: 100 of 100 connections in use
+
+[3/3] Results
+User requests during the incident:
+  415 x HTTP 200
+  415 x HTTP 201
+  total=830  average=0.011s  slowest=0.035s
+
+Alert state in Prometheus:
+   PostgresConnectionsHigh firing
+
+Connections still held: 100 of 100 connections in use
+Run ./incidents/04-db-connection-exhaustion/resolve.sh to release them.
