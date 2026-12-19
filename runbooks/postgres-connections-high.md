@@ -11,6 +11,7 @@ Connections are above 80% of `max_connections`. New connections may be refused a
 1. `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml exec -T postgres psql -U prodwatch -d prodwatch -c "SELECT state, count(*) FROM pg_stat_activity GROUP BY 1"`.
 2. Look for many `idle in transaction` sessions, which hold connections without working.
 3. Check `DB_POOL_MAX` multiplied by the number of API replicas.
+4. Find which client holds the most connections: `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml exec -T postgres psql -U prodwatch -d prodwatch -c "SELECT client_addr, state, count(*) FROM pg_stat_activity GROUP BY 1,2 ORDER BY 3 DESC"`. One address holding most of them is the culprit.
 
 ## Resolution
 
