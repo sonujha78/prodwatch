@@ -26,6 +26,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       DB_POOL_MAX: "10"
       FAULT_LATENCY_MS: "${FAULT_LATENCY_MS:-0}"
+      FAULT_MEMORY_LEAK_KB: "${FAULT_MEMORY_LEAK_KB:-0}"
     depends_on:
       pgbouncer:
         condition: service_healthy

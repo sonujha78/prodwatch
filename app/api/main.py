@@ -24,6 +24,8 @@ REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "30"))
 # Fault injection for incident drills. Zero means disabled.
 FAULT_LATENCY_MS = int(os.getenv("FAULT_LATENCY_MS", "0"))
+FAULT_MEMORY_LEAK_KB = int(os.getenv("FAULT_MEMORY_LEAK_KB", "0"))
+_leaked = []  # intentionally never cleared while the fault is enabled
 JOB_QUEUE = "jobs"
 
 
@@ -108,6 +110,8 @@ async def observe_requests(request: Request, call_next):
     try:
         if FAULT_LATENCY_MS and request.url.path not in ("/health", "/ready", "/metrics"):
             await asyncio.sleep(FAULT_LATENCY_MS / 1000)
+        if FAULT_MEMORY_LEAK_KB and request.url.path not in ("/health", "/ready", "/metrics"):
+            _leaked.append(b"x" * (FAULT_MEMORY_LEAK_KB * 1024))
         response = await call_next(request)
         status = response.status_code
         return response
