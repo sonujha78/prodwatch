@@ -155,3 +155,14 @@ groups:
           summary: "Orders are saved but their jobs could not be queued"
           description: "{{ $value | printf \"%.0f\" }} jobs failed to enqueue in the last 5 minutes. Those orders stay pending until re-queued."
           runbook_url: https://github.com/sonujha78/prodwatch/blob/main/runbooks/redis-down.md
+
+  - name: probes
+    rules:
+      - alert: EdgeProbeFailed
+        expr: probe_success{job="blackbox"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Edge health probe is failing"
+          description: "The synthetic probe cannot fetch http://nginx/health. Users probably cannot reach the service."
+          runbook_url: https://github.com/sonujha78/prodwatch/blob/main/runbooks/nginx-down.md

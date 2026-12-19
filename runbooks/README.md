@@ -20,3 +20,4 @@ One runbook per alert. Each alert links here through its `runbook_url` annotatio
 | `ApiMemoryHigh` | warning | [API Memory High](api-memory-high.md) |
 | (deployment) | n/a | [Bad Deployment](bad-deployment.md) |
 | (data loss) | n/a | [Restore from Backup](restore-from-backup.md) |
+| (drift) | n/a | [Configuration Drift](config-drift.md) |
