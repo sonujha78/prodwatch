@@ -18,7 +18,9 @@ run() {
       sleep 0.5
     done ) &
   loadpid=$!
+  T0=$SECONDS
   BAD_RELEASE=1 ./scripts/deploy.sh v2-bad || true
+  ELAPSED=$((SECONDS - T0))
   sleep 3
   kill "$loadpid" 2>/dev/null || true
   wait "$loadpid" 2>/dev/null || true
@@ -28,7 +30,8 @@ run() {
   sort "$tmp" | uniq -c
   total=$(wc -l < "$tmp")
   failed=$(grep -vc '^200$' "$tmp" || true)
-  echo "Failed requests: $failed of $total (about $((failed / 2)) seconds of user-visible errors)"
+  echo "Failed requests: $failed of $total (not HTTP 200, or no answer within 2 seconds)"
+  echo "Time from starting the bad deploy until service was healthy again: ${ELAPSED} seconds"
   rm -f "$tmp"
   echo
   echo "Version running after the incident:"

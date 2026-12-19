@@ -25,10 +25,29 @@ The full output of the run is saved in `last-run.txt`.
 ## Expected behaviour
 
 - `v2-bad` starts, crashes and restarts in a loop, so Nginx returns 502 errors.
-- The smoke test fails after about 45 seconds.
+- The smoke test fails after about 65 seconds.
 - The script rolls back to `v1`, the smoke test passes again, and traffic recovers.
-- Because the rollback completes in about a minute, the `TargetDown` alert (which waits
-  2 minutes) does not need to fire. The failure is contained by the deployment itself.
+- Recovery takes about 77 seconds, shorter than the 2 minutes the `TargetDown` alert waits,
+  so that alert would not fire. The deployment itself contains the failure.
+
+## Observed results (real run)
+
+| Time | Event |
+|---|---|
+| 21:18:14 | Baseline `v1` deployed, smoke test passed in 9 seconds |
+| 21:18:23 | Bad release `v2-bad` deployment started, user traffic running |
+| 21:19:35 | Smoke test failed after 66 seconds, rollback to `v1` started |
+| 21:19:40 | `v1` healthy again, rollback complete (77 seconds after the bad deploy began) |
+
+User requests during the bad release (58 in total): 18 succeeded, 18 returned HTTP 502, and
+22 got no answer within 2 seconds. The raw output is in `last-run.txt`. Note that the
+"about 20 seconds" line in that file is an early, wrong estimate that assumed each request
+takes 0.5 seconds; the real window was 77 seconds. The script was corrected afterwards.
+
+**Improvement identified:** the smoke test waits out its full timeout even though the
+container is visibly crash-looping. Failing fast when the restart count rises would detect
+this class of failure in roughly 15 seconds instead of 66, cutting user impact by about
+four times.
 
 ## Diagnosis (manual, if the script were not there)
 
@@ -48,8 +67,8 @@ Automatic: the deploy script already rolled back. To ship a corrected release af
 ## Post-incident review
 
 - **Root cause:** a release with an invalid startup configuration (simulated).
-- **Detection:** the smoke test in the deploy script, within about 45 seconds.
-- **Impact:** see `last-run.txt` for the exact number of failed user requests.
+- **Detection:** the smoke test in the deploy script, after about 65 seconds.
+- **Impact:** 40 of 58 user requests failed during the 77 seconds between the start of the bad deploy and full recovery (see below).
 - **Fix:** automatic rollback to the last known good version.
 - **Lessons learned:**
   - Never mark a deployment as done before verifying it end to end.
