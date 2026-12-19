@@ -98,9 +98,40 @@ services:
     restart: unless-stopped
     networks: [monitoring]
 
+  loki:
+    image: grafana/loki:3.3.2
+    command: ["-config.file=/etc/loki/loki.yml"]
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ../observability/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    mem_limit: 256m
+    restart: unless-stopped
+    networks: [monitoring]
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ../observability/otel/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy_data:/var/lib/alloy/data
+    depends_on:
+      - loki
+    mem_limit: 128m
+    restart: unless-stopped
+    networks: [monitoring]
+
 networks:
   monitoring:
 
 volumes:
   prometheus_data:
   grafana_data:
+  loki_data:
+  alloy_data:
