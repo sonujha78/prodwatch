@@ -6,9 +6,8 @@ os.environ["DATABASE_URL"] = "postgresql://x:x@127.0.0.1:1/x"
 os.environ["REDIS_URL"] = "redis://127.0.0.1:1/0"
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app", "api"))
 
-from fastapi.testclient import TestClient  # noqa: E402
-
-import main  # noqa: E402
+import main
+from fastapi.testclient import TestClient
 
 client = TestClient(main.app)
 
