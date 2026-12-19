@@ -1,0 +1,26 @@
+== Incident 05: Redis failure ==
+Baseline pending orders: 1
+
+[1/4] Stopping Redis
+ Container prodwatch-redis-1 Stopping 
+ Container prodwatch-redis-1 Stopped 
+
+[2/4] Users keep placing and reading orders for 120 seconds
+What users saw:
+      111 GET /orders/<id> -> 200
+      111 POST /orders -> 201
+API log lines 'could not enqueue job': 111
+Pending orders (saved but not processed): 111
+Alerts in Prometheus:
+   WorkerReconnecting firing
+   OrdersNotQueued firing
+   RedisDown firing
+
+[3/4] Starting Redis again
+ Container prodwatch-redis-1 Starting 
+ Container prodwatch-redis-1 Started 
+Pending after Redis is back (their jobs were never queued): 111
+
+[4/4] Re-queueing the stuck orders
+Re-queued 111 pending order(s)
+Pending after re-queue and processing: 43
