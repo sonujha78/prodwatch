@@ -127,6 +127,30 @@ services:
     restart: unless-stopped
     networks: [monitoring]
 
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ../observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    depends_on:
+      - webhook-logger
+    mem_limit: 64m
+    restart: unless-stopped
+    networks: [monitoring]
+
+  webhook-logger:
+    image: python:3.12-slim
+    command: ["python", "-u", "/app/webhook_logger.py"]
+    volumes:
+      - ../observability/alertmanager/webhook_logger.py:/app/webhook_logger.py:ro
+    mem_limit: 32m
+    restart: unless-stopped
+    networks: [monitoring]
+
 networks:
   monitoring:
 

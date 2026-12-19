@@ -1,0 +1,21 @@
+route:
+  receiver: webhook-logger
+  group_by: [alertname, severity]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: webhook-logger
+      repeat_interval: 1h
+
+receivers:
+  - name: webhook-logger
+    webhook_configs:
+      - url: http://webhook-logger:5001/alert
+        send_resolved: true
+
+# A high error rate already explains high latency, so do not page twice.
+inhibit_rules:
+  - source_matchers: [alertname="ApiHighErrorRate"]
+    target_matchers: [alertname="ApiHighLatency"]
