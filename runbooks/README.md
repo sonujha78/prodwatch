@@ -18,3 +18,4 @@ One runbook per alert. Each alert links here through its `runbook_url` annotatio
 | `HostCpuHigh` | warning | [Host CPU High](host-cpu-high.md) |
 | `HostMemoryHigh` | warning | [Host Memory High](host-memory-high.md) |
 | `ApiMemoryHigh` | warning | [API Memory High](api-memory-high.md) |
+| (deployment) | n/a | [Bad Deployment](bad-deployment.md) |
