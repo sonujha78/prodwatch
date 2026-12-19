@@ -1,26 +1,32 @@
 # Redis Down
 
-**Alert:** `RedisDown`  |  **Severity:** critical
+**Alerts:** `RedisDown` (critical), `OrdersNotQueued` (warning)
 
 ## Impact
 
-Cache reads fail and the job queue is unavailable. A POST to `/orders` can save the order in PostgreSQL but fail to enqueue the job, leaving it stuck as pending. The worker keeps retrying and does not crash.
+- Cache reads fail. The API falls back to PostgreSQL, so reads still work but are slower.
+- New orders are still saved and the API still returns 201, but their jobs cannot be queued.
+  Those orders stay `pending` and are not processed.
+- The worker keeps retrying and recovers by itself once Redis is back. It does not crash.
 
 ## Diagnosis
 
-1. `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml ps redis` and `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml logs redis --tail 50`.
-2. `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml logs worker --tail 20` should show `redis error, retrying`.
-3. List orders stuck in pending: `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml exec -T postgres psql -U prodwatch -d prodwatch -tAc "SELECT id FROM orders WHERE status='pending'"`.
+1. `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml ps redis`
+   and `... logs redis --tail 50`.
+2. API logs: `... logs api --tail 50 | grep "could not enqueue"` shows how many orders were affected.
+3. Count orders stuck in pending:
+   `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml exec -T postgres psql -U prodwatch -d prodwatch -tAc "SELECT count(*) FROM orders WHERE status='pending'"`.
 
 ## Resolution
 
 1. Start Redis: `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml up -d redis`.
-2. Confirm the worker recovered: its logs should stop showing errors.
-3. Re-queue stuck orders by pushing each pending id: `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.observability.yml exec -T redis redis-cli RPUSH jobs '{"order_id":"<id>"}'`.
+2. The worker reconnects on its own. Check its logs stop showing errors.
+3. Re-queue the orders saved during the outage: `./scripts/requeue_pending.sh`.
+   Duplicate jobs are harmless because the worker's update is idempotent.
+4. Confirm the pending count drops to 0.
 
 ## Prevention
 
-- Persist or replicate Redis where jobs must not be lost.
-- Write the order and the queue message atomically (outbox pattern).
-
-Run the commands from the repository root.
+- Write the order and its queue message atomically (outbox pattern) so nothing depends on two systems.
+- Persist or replicate Redis so a restart does not lose queued jobs.
+- Alert on enqueue failures (`OrdersNotQueued`), not only on Redis being down.

@@ -145,3 +145,13 @@ groups:
           summary: "API memory above 150 MB"
           description: "API resident memory is {{ $value | humanize1024 }}B. The container limit is 256 MB, so an OOM kill is likely if it keeps growing."
           runbook_url: https://github.com/sonujha78/prodwatch/blob/main/runbooks/api-memory-high.md
+
+  - name: orders
+    rules:
+      - alert: OrdersNotQueued
+        expr: increase(jobs_enqueue_failures_total[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Orders are saved but their jobs could not be queued"
+          description: "{{ $value | printf \"%.0f\" }} jobs failed to enqueue in the last 5 minutes. Those orders stay pending until re-queued."
+          runbook_url: https://github.com/sonujha78/prodwatch/blob/main/runbooks/redis-down.md
