@@ -3,35 +3,40 @@
 ## Scenario
 
 A misbehaving client (for example a service with a connection leak) opens connections to
-PostgreSQL and never closes them. PostgreSQL allows 100 connections. As the count
-approaches the limit, new connections are refused with `too many clients already`, and
-anything that needs a fresh connection starts to fail or stall.
+PostgreSQL and never closes them. PostgreSQL allows 100 connections. As the count nears the
+limit, new connections are refused with `too many clients already`.
 
-In this architecture the API reaches PostgreSQL through PgBouncer, which keeps a small
-pool of server connections. That limits how much damage the API itself can do, but it
-cannot protect against another client that connects directly and hoards connections.
+The API reaches PostgreSQL through PgBouncer, which keeps a small pool of server connections.
+That limits what the API itself can consume, but it cannot stop another client that connects
+directly and hoards connections.
 
 ## Reproduce
 
     ./incidents/04-db-connection-exhaustion/trigger.sh
 
-The script starts a container that holds 92 connections open, sends user traffic for 7
-minutes, prints connection counts every minute, and records how user requests behaved.
+The script starts a container that holds 92 connections open, sends user traffic for 7 minutes,
+prints connection counts every minute and records how user requests behaved.
 The full output is saved in `last-run.txt`.
 
-## Expected detection
+## Observed results (real run)
 
-- Grafana, Service Overview, "Postgres connections by state": the total climbs toward the
-  `max_connections` line.
-- Prometheus: `PostgresConnectionsHigh` (above 80% of the limit) goes pending, then firing
-  after 5 minutes.
-- Depending on how close to the limit the connections get, the API may also show higher
-  latency or errors, which can trigger `ApiHighLatency` or `ApiHighErrorRate`.
+- Baseline: 7 of 100 connections. With the misbehaving client: 99, then 100 of 100 for the rest of the run.
+- `PostgresConnectionsHigh` fired after the 5 minute wait.
+- 830 user requests during the incident: all succeeded (415 x HTTP 200, 415 x HTTP 201),
+  average 0.011 s, slowest 0.035 s. The p95 latency panel rose only from about 5 ms to about 23 ms.
+- Probable reason users were unaffected: PgBouncer already held open server connections for the
+  API's pool. If PgBouncer had needed a new connection (for example after a restart) it would
+  likely have failed. This was not tested.
+- **Finding:** stopping the misbehaving client did NOT free the connections. Afterwards the count
+  was still 100 of 100, because its sessions were in the middle of a long query and PostgreSQL
+  only notices a vanished client when it next talks to it. The sessions had to be ended with
+  `pg_terminate_backend`. `resolve.sh` originally printed a wrong "connections released"
+  message and was corrected.
 
 ## Diagnosis
 
-1. The connections panel shows one state growing (here, `active`) while request rate is normal.
-2. Group connections by client address to find the culprit:
+1. The connections panel shows one state growing (`active`) while request rate is normal.
+2. Group connections by client to find the culprit:
    `SELECT client_addr, state, count(*) FROM pg_stat_activity GROUP BY 1,2 ORDER BY 3 DESC;`
 3. One address holding most connections, and it is not PgBouncer: that client is the cause.
 
@@ -39,14 +44,16 @@ The full output is saved in `last-run.txt`.
 
     ./incidents/04-db-connection-exhaustion/resolve.sh
 
-This stops the misbehaving client. During a real incident you could also end its sessions
-immediately with `pg_terminate_backend(pid)` while the owning team fixes the leak.
+Stop the client, then end its leftover sessions with `pg_terminate_backend(pid)`.
+Verify the connection count really dropped.
 
 ## Post-incident review
 
 - **Root cause:** a client holding connections open (simulated).
 - **Detection:** `PostgresConnectionsHigh` alert and the connections panel.
-- **Impact and timeline:** see `last-run.txt` for the real figures from the run.
+- **Impact:** none for users in this drill, thanks to PgBouncer's already open pool.
+- **Lesson learned:** stopping a bad client is not enough. Always verify that connections were
+  released, and terminate leftover sessions explicitly.
 - **Prevention:** route every client through PgBouncer, set per-role connection limits
-  (`ALTER ROLE ... CONNECTION LIMIT`), set `idle_in_transaction_session_timeout`, and keep
-  alerting at 80% so there is time to act before the limit is hit.
+  (`ALTER ROLE ... CONNECTION LIMIT`), set `idle_in_transaction_session_timeout` and
+  `statement_timeout`, and keep alerting at 80% so there is time to act.
