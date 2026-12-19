@@ -38,6 +38,8 @@ resource "docker_container" "blackbox" {
   image    = docker_image.blackbox.image_id
   restart  = "unless-stopped"
   memory   = 32
+  # Equal to memory, so the container cannot spill into swap (see incident 02).
+  memory_swap = 32
   must_run = true
 
   networks_advanced {
