@@ -133,7 +133,7 @@ services:
       - --config.file=/etc/alertmanager/alertmanager.yml
       - --storage.path=/alertmanager
     ports:
-      - "127.0.0.1:9093:9093"
+      - "127.0.0.1:9094:9093"
     volumes:
       - ../observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     depends_on:
