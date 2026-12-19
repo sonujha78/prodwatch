@@ -28,6 +28,10 @@ FAULT_MEMORY_LEAK_KB = int(os.getenv("FAULT_MEMORY_LEAK_KB", "0"))
 _leaked = []  # intentionally never cleared while the fault is enabled
 JOB_QUEUE = "jobs"
 
+# Simulates a broken release that crashes at startup (used by incident 03).
+if os.getenv("FAULT_CRASH_ON_START") == "1":
+    raise RuntimeError("simulated bad release: invalid configuration at startup")
+
 
 class JsonFormatter(logging.Formatter):
     def format(self, record):

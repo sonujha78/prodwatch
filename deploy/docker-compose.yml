@@ -20,7 +20,11 @@ services:
     networks: [frontend]
 
   api:
-    build: ../app/api
+    build:
+      context: ../app/api
+      args:
+        BAD_RELEASE: ${BAD_RELEASE:-0}
+    image: prodwatch-api:${API_VERSION:-latest}
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@pgbouncer:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379/0

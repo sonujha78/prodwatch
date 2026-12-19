@@ -7,6 +7,9 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 # ---- runtime stage ----
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# Build-time switch used to simulate a broken release (incident 03)
+ARG BAD_RELEASE=0
+ENV FAULT_CRASH_ON_START=${BAD_RELEASE}
 RUN useradd --system --uid 10001 --no-create-home appuser
 WORKDIR /app
 COPY --from=builder /install /usr/local
