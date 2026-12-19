@@ -134,3 +134,14 @@ groups:
           summary: "Host memory above 90%"
           description: "{{ $value | humanizePercentage }} of memory in use."
           runbook_url: https://github.com/sonujha78/prodwatch/blob/main/runbooks/host-memory-high.md
+
+  - name: api-resources
+    rules:
+      - alert: ApiMemoryHigh
+        expr: process_resident_memory_bytes{job="api"} > 150 * 1024 * 1024
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "API memory above 150 MB"
+          description: "API resident memory is {{ $value | humanize1024 }}B. The container limit is 256 MB, so an OOM kill is likely if it keeps growing."
+          runbook_url: https://github.com/sonujha78/prodwatch/blob/main/runbooks/api-memory-high.md
