@@ -43,7 +43,25 @@ See `runbooks/restore-from-backup.md`.
 
 ## Post-incident review
 
-Real figures are in `last-run.txt`.
+### Observed results (real run)
+
+- A verified backup (24 KB) was taken with 732 orders in the database, then 10 more orders arrived (742 in total).
+- `DELETE FROM orders` removed everything: the table had 0 rows and `GET /orders` returned `[]`.
+- `restore.sh --live` restored 732 orders. The API was ready again **14 seconds** after the restore started (RTO).
+- 10 orders created after the backup were lost (RPO).
+
+**How to read these numbers**
+
+- The RTO covers the restore itself. It does not include the time to notice the problem, decide
+  which backup to use and get approval, which usually takes far longer than the restore.
+- The RPO is small only because this drill took the backup seconds before the accident. In real
+  life the RPO is the age of the newest backup: with a daily backup, up to 24 hours of orders.
+
+**Improvements identified:** run backups more often (or add continuous WAL archiving for
+point-in-time recovery), store copies off the machine, and add an alert on a sudden drop in
+the orders row count, because nothing alerts on this kind of data loss today.
+
+## Post-incident review
 
 - **Prevention:** scheduled backups, regular restore tests, copies stored off the machine,
   least-privilege database access, and review of destructive statements before they run.
