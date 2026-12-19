@@ -1,0 +1,43 @@
+== Incident 06: accidental data deletion and recovery from backup ==
+
+[1/5] Taking a backup (this is the recovery point)
+Backup written: backups/prodwatch-20261219-231529.sql.gz (24K), verified
+Orders in the backup: 732
+
+[2/5] 10 more orders arrive after the backup
+Orders just before the disaster: 742
+
+[3/5] Disaster: someone runs DELETE FROM orders without a WHERE clause
+Orders after the accident: 0
+What users see from GET /orders: []
+
+[4/5] Recovery: restore from backups/prodwatch-20261219-231529.sql.gz
+Stopping api and worker
+ Container prodwatch-worker-1 Stopping 
+ Container prodwatch-api-1 Stopping 
+ Container prodwatch-api-1 Stopped 
+ Container prodwatch-worker-1 Stopped 
+Restoring into the live database
+Starting api and worker
+ Container prodwatch-postgres-1 Waiting 
+ Container prodwatch-postgres-1 Healthy 
+ Container prodwatch-redis-1 Waiting 
+ Container prodwatch-pgbouncer-1 Waiting 
+ Container prodwatch-redis-1 Waiting 
+ Container prodwatch-pgbouncer-1 Waiting 
+ Container prodwatch-pgbouncer-1 Healthy 
+ Container prodwatch-redis-1 Healthy 
+ Container prodwatch-api-1 Starting 
+ Container prodwatch-pgbouncer-1 Healthy 
+ Container prodwatch-redis-1 Healthy 
+ Container prodwatch-worker-1 Starting 
+ Container prodwatch-api-1 Started 
+ Container prodwatch-worker-1 Started 
+API is ready again 14 seconds after the restore started
+
+[5/5] Result
+Orders after the restore: 732
+Recovery time (RTO): 14 seconds, from the start of the restore until the API was ready
+Orders lost since the last backup (RPO): 10
+Orders recovered: 732 of 742
+API status: {"status":"ready"}
