@@ -185,7 +185,7 @@
     },
     {
       "id": 6,
-      "title": "Container memory (working set)",
+      "title": "Service memory (RSS)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -212,8 +212,13 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "container_memory_working_set_bytes{name=~\"prodwatch.*\"}",
-          "legendFormat": "{{name}}"
+          "expr": "process_resident_memory_bytes{job=~\"api|worker\"}",
+          "legendFormat": "{{job}}"
+        },
+        {
+          "refId": "B",
+          "expr": "redis_memory_used_bytes{job=\"redis\"}",
+          "legendFormat": "redis"
         }
       ]
     },

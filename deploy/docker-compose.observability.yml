@@ -33,19 +33,6 @@ services:
     restart: unless-stopped
     networks: [monitoring]
 
-  cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.52.1
-    privileged: true
-    volumes:
-      - /:/rootfs:ro
-      - /var/run:/var/run:ro
-      - /sys:/sys:ro
-      - /var/lib/docker/:/var/lib/docker:ro
-      - /dev/disk/:/dev/disk:ro
-    mem_limit: 128m
-    restart: unless-stopped
-    networks: [monitoring]
-
   postgres-exporter:
     image: quay.io/prometheuscommunity/postgres-exporter:v0.16.0
     environment:
