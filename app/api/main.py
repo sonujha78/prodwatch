@@ -61,6 +61,10 @@ REQUEST_LATENCY = Histogram(
 CACHE_HITS = Counter("cache_hits_total", "Cache hits")
 CACHE_MISSES = Counter("cache_misses_total", "Cache misses")
 JOBS_ENQUEUED = Counter("jobs_enqueued_total", "Jobs pushed to the queue")
+ENQUEUE_FAILURES = Counter(
+    "jobs_enqueue_failures_total", "Jobs that could not be pushed to the queue"
+)
+CACHE_ERRORS = Counter("cache_errors_total", "Cache operations that failed")
 
 app = FastAPI(title="prodwatch-api")
 
@@ -179,15 +183,27 @@ def create_order(order: OrderIn):
             )
     finally:
         db.putconn(conn)
-    get_redis().rpush(JOB_QUEUE, json.dumps({"order_id": order_id}))
-    JOBS_ENQUEUED.inc()
+    try:
+        get_redis().rpush(JOB_QUEUE, json.dumps({"order_id": order_id}))
+        JOBS_ENQUEUED.inc()
+    except redis.exceptions.RedisError as exc:
+        # The order is safely stored. It stays pending until scripts/requeue_pending.sh re-queues it.
+        ENQUEUE_FAILURES.inc()
+        logger.error(
+            "could not enqueue job, order left pending",
+            extra={"fields": {"order_id": order_id, "error": str(exc)}},
+        )
     return {"id": order_id, "status": "pending"}
 
 
 @app.get("/orders/{order_id}")
 def get_order(order_id: str):
     cache_key = f"order:{order_id}"
-    cached = get_redis().get(cache_key)
+    try:
+        cached = get_redis().get(cache_key)
+    except redis.exceptions.RedisError:
+        cached = None  # cache is down: fall back to the database
+        CACHE_ERRORS.inc()
     if cached:
         CACHE_HITS.inc()
         return json.loads(cached)
@@ -215,7 +231,10 @@ def get_order(order_id: str):
         "quantity": row[2],
         "status": row[3],
     }
-    get_redis().setex(cache_key, CACHE_TTL_SECONDS, json.dumps(result))
+    try:
+        get_redis().setex(cache_key, CACHE_TTL_SECONDS, json.dumps(result))
+    except redis.exceptions.RedisError:
+        CACHE_ERRORS.inc()
     return result
 
 
