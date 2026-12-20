@@ -24,3 +24,4 @@ __pycache__/
 data/
 *.log
 backups/
+infra/ansible/generated/

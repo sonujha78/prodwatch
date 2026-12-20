@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# Daily PostgreSQL backup for prodwatch at {{ '%02d' % backup_hour }}:{{ '%02d' % backup_minute }}.
+# Install it with:  crontab {{ host_project_dir }}/infra/ansible/generated/prodwatch-backup.cron
+# (this replaces your crontab; merge by hand if you already have entries)
+{{ backup_minute }} {{ backup_hour }} * * * cd {{ host_project_dir }} && ./scripts/backup.sh >> backups/backup.log 2>&1
