@@ -76,3 +76,7 @@ Automatic: the deploy script already rolled back. To ship a corrected release af
   - Reload the proxy after the upstream changes, otherwise it can keep a stale address.
 - **Prevention:** run the same smoke test in CI against the built image, and use staged
   rollouts so only a small share of traffic ever sees a bad release.
+
+## Observed alert history
+
+No Prometheus alert fired during this drill (confirmed from the alert history). The incident lasted 77 seconds, shorter than the 2 minutes `TargetDown` waits, so the smoke test in the deploy script was the only thing that noticed. A monitoring gap worth knowing about.

@@ -373,6 +373,23 @@ Each drill lives in `incidents/NN-name/` with a `trigger.sh`, usually a `resolve
 
 Notes on how to read the table: the figures for drill 01 come from the dashboard. For drill 01, `ApiHighLatency` was confirmed to have fired during the run, by querying Prometheus's alert history afterwards. In drill 06, the RTO covers the restore itself, not the time to notice the problem and decide what to do, and the RPO is small only because the drill takes the backup moments before the accident. With a daily backup the real RPO would be up to a day.
 
+### Which alerts actually fired
+
+This comes from Prometheus's own alert history, queried after the drills (times are IST, 19 December).
+
+| Drill | Alert | Firing window |
+|---|---|---|
+| 01 | `ApiHighLatency` | 17:17 to 17:24 |
+| 02 | `ApiMemoryHigh` | 20:21 to 20:29 |
+| 04 | `PostgresConnectionsHigh` | 21:41 to 22:05 |
+| 05 | `OrdersNotQueued` | 23:00 to 23:06 |
+| 05 | `RedisDown`, `WorkerReconnecting` | also fired earlier in a manual alert test, and last fired at 23:01 and 23:06 |
+
+What this shows about the monitoring:
+
+- **No alert fired for drills 03, 06 and 07.** Drills 03 and 07 were over faster than their alerts wait (2 minutes), so only the deploy script and the drift check noticed. Drill 06 is silent by nature: nothing alerts when orders disappear. That is a real gap, listed under next steps.
+- **Two alerts fired outside the drills.** `HostDiskUsageHigh` is a genuine warning that the laptop's disk went above 85%. One `TargetDown` for the cAdvisor target lasted about 3 minutes, most likely while cAdvisor was being removed from the stack, so it was a side effect of that change and not a failure.
+
 ### Drill 01: high latency
 
 The p95 latency panel steps up the moment the "release" is deployed and stays flat until it is rolled back. A step rather than a slope, with unchanged traffic and normal CPU, points at the release instead of load.
@@ -432,7 +449,7 @@ These are the real problems met while building it, not the planned ones.
 5. **A Docker memory limit does not cap swap.** In drill 07 Docker silently gave the container twice its memory limit as swap, and Terraform reported drift that was not real. Setting the swap limit explicitly fixed it. The same mechanism is the probable reason drill 02 produced no OOM kill, though that was not proven.
 6. **A drift check that cries wolf gets ignored.** The first version of the drift drill reported drift on a clean setup. The cause was a Docker default that the code never stated.
 7. **Measure the right thing.** One recovery time was first reported as "2 seconds" because the script read a metric sample from before the failure. Another figure was an estimate that assumed each request takes half a second. Both scripts were corrected. For drill 03 the raw output with the early wrong estimate is kept, and its README explains the correction.
-8. **Stopping a bad client does not free its connections at once.** In drill 04 the database kept the connections after the client was gone. Always verify that a fix worked.
+8. **Stopping a bad client does not free its connections at once.** In drill 04 each hoarding session was running a 30 minute query, and PostgreSQL does not notice that a client has gone while a query is running. The connections lasted until those queries ended, about 30 minutes after they were opened (the alert cleared at 22:05). Always verify that a fix worked.
 
 ![The CI failure caused by the removed action version](docs/images/ci-trivy-failure.png)
 

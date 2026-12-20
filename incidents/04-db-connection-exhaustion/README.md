@@ -27,14 +27,7 @@ The full output is saved in `last-run.txt`.
 - Probable reason users were unaffected: PgBouncer already held open server connections for the
   API's pool. If PgBouncer had needed a new connection (for example after a restart) it would
   likely have failed. This was not tested.
-- **Finding:** stopping the misbehaving client did not free its connections right away. The
-  count was still 100 of 100 straight after the client was stopped, and Grafana still showed
-  about 93 connections several minutes later. The sessions were in the middle of a long query,
-  and PostgreSQL only notices a vanished client when it next talks to it. When
-  `pg_terminate_backend` was run later it found 0 sessions left (7 of 100 in use), so they had
-  been released on their own after a delay that was not measured. `resolve.sh` originally
-  printed a wrong "connections released" message. It now shows the real count before and after,
-  and terminates leftover sessions explicitly.
+- **Finding:** stopping the misbehaving client did not free its connections right away. The count was still 100 of 100 straight after the client was stopped. Each hoarding session was running a 30 minute `pg_sleep`, and PostgreSQL does not notice that a client has gone while a query is running. The sessions only ended when that query finished: the `PostgresConnectionsHigh` alert, firing since 21:41, cleared at about 22:05, roughly 30 minutes after the connections were opened. `resolve.sh` originally printed a wrong "connections released" message. It now shows the real count before and after, and ends leftover sessions explicitly with `pg_terminate_backend`.
 
 ## Diagnosis
 

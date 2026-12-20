@@ -43,3 +43,7 @@ This redeploys the API without the fault, equivalent to rolling back the release
   against the previous version before full rollout.
 - **Timeline:** fill in the real times from your run (change deployed, alert pending,
   alert firing, rollback, alert resolved).
+
+## Observed alert history
+
+`ApiHighLatency` fired from 17:17 to 17:24 (IST, 19 December), taken from Prometheus's alert history after the run.
