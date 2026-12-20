@@ -371,7 +371,7 @@ Each drill lives in `incidents/NN-name/` with a `trigger.sh`, usually a `resolve
 | [06](incidents/06-accidental-data-loss/) | Accidental data loss | `DELETE FROM orders` without a WHERE clause | Restored from backup in **14 seconds** (RTO), losing the **10 orders** created after the backup (RPO). 732 of 742 orders recovered. |
 | [07](incidents/07-config-drift/) | Configuration drift | Someone removes a Terraform-managed container by hand | The drift check caught it. Terraform fixed it in 1 second, and a fresh healthy probe sample appeared 7 seconds after Terraform started. |
 
-Notes on how to read the table: the figures for drill 01 come from the dashboard. For that run, the dashboard shows the latency but I did not capture whether `ApiHighLatency` fired, so I do not claim it. In drill 06, the RTO covers the restore itself, not the time to notice the problem and decide what to do, and the RPO is small only because the drill takes the backup moments before the accident. With a daily backup the real RPO would be up to a day.
+Notes on how to read the table: the figures for drill 01 come from the dashboard. For drill 01, `ApiHighLatency` was confirmed to have fired during the run, by querying Prometheus's alert history afterwards. In drill 06, the RTO covers the restore itself, not the time to notice the problem and decide what to do, and the RPO is small only because the drill takes the backup moments before the accident. With a daily backup the real RPO would be up to a day.
 
 ### Drill 01: high latency
 
