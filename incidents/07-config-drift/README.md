@@ -31,7 +31,25 @@ See `runbooks/config-drift.md`.
 
 ## Post-incident review
 
-Real figures are in `last-run.txt`.
+### Observed results (real run)
+
+| Step | Result |
+|---|---|
+| Baseline drift check | No drift |
+| Probe container removed by hand | Drift check reports `1 to add` |
+| Terraform reconcile | Container recreated in 1 second |
+| Fresh successful probe sample in Prometheus | 7 seconds after Terraform started (limited by the 15 s scrape interval) |
+| Final drift check | No drift |
+
+**Findings**
+
+- The first version of this drill reported drift on a freshly applied setup. Docker silently adds
+  a swap allowance of twice the memory limit when only `memory` is set, so the real container had
+  `memory_swap = 64` while the code said nothing. Pinning `memory_swap = 32` removed the false
+  alarm. A drift check that cries wolf gets ignored, so make defaults explicit in code.
+- The first version also claimed recovery "in 2 seconds". It had read an old probe sample from
+  before the container was removed. The script now waits for a sample newer than the start of
+  the reconcile.
 
 - **Prevention:** make every change through code review and the pipeline, run the drift check
   on a schedule and alert on drift, and limit who can change infrastructure directly.
